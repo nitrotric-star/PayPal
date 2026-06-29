@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PayPal: Send, Shop, Manage</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; background: #f5f7fa; color: #2c2e2f; min-height: 100vh; }
+
+  /* NAV */
+  .nav { background: #003087; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; height: 56px; position: sticky; top: 0; z-index: 50; }
+  .nav-logo { font-size: 22px; font-weight: 700; color: #fff; letter-spacing: -0.5px; }
+  .nav-logo span:first-child { color: #009cde; }
+  .nav-logo span:last-child { color: #fff; }
+  .nav-avatar { width: 32px; height: 32px; border-radius: 50%; background: #009cde; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+
+  /* PAGES */
+  .page { display: none; padding-bottom: 80px; }
+  .page.active { display: block; }
+
+  /* HERO */
+  .hero { background: linear-gradient(135deg, #003087 0%, #0070ba 100%); padding: 28px 20px 40px; text-align: center; color: #fff; }
+  .hero-greeting { font-size: 13px; opacity: 0.8; margin-bottom: 2px; }
+  .hero-name { font-size: 19px; font-weight: 600; margin-bottom: 20px; }
+  .balance-label { font-size: 12px; opacity: 0.7; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 4px; }
+  .balance-amount { font-size: 50px; font-weight: 300; letter-spacing: -2px; line-height: 1; }
+  .balance-amount .cur { font-size: 24px; font-weight: 400; vertical-align: super; margin-right: 2px; }
+  .balance-cents { font-size: 24px; font-weight: 300; }
+  .balance-tag { font-size: 11px; opacity: 0.6; margin-top: 5px; }
+  .actions { display: flex; justify-content: center; gap: 12px; margin-top: 24px; }
+  .action-btn { display: flex; flex-direction: column; align-items: center; gap: 5px; background: rgba(255,255,255,0.15); border: none; border-radius: 12px; padding: 10px 16px; color: #fff; cursor: pointer; font-size: 11px; font-weight: 500; transition: background 0.2s; min-width: 64px; }
+  .action-btn:hover { background: rgba(255,255,255,0.28); }
+  .action-btn svg { width: 20px; height: 20px; }
+
+  /* DEPOSIT PANEL */
+  .deposit-panel { background: #fff; margin: -16px 16px 0; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.10); padding: 20px; position: relative; z-index: 1; }
+  .panel-title { font-size: 14px; font-weight: 700; margin-bottom: 14px; color: #003087; display: flex; align-items: center; gap: 6px; }
+  .quick-amounts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 12px; }
+  .quick-btn { border: 1.5px solid #0070ba; background: #fff; color: #0070ba; border-radius: 8px; padding: 8px 4px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+  .quick-btn:hover, .quick-btn.active { background: #0070ba; color: #fff; }
+  .input-row { display: flex; gap: 10px; }
+  .amount-input-wrap { flex: 1; position: relative; }
+  .amount-input-wrap span { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #555; font-size: 15px; font-weight: 500; }
+  .amount-input { width: 100%; padding: 11px 11px 11px 26px; border: 1.5px solid #cdd1d4; border-radius: 8px; font-size: 15px; outline: none; transition: border-color 0.2s; }
+  .amount-input:focus { border-color: #0070ba; }
+  .deposit-submit { background: #0070ba; color: #fff; border: none; border-radius: 8px; padding: 11px 18px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.2s; white-space: nowrap; }
+  .deposit-submit:hover { background: #005ea6; }
+
+  /* SECTION */
+  .section { margin: 18px 16px; }
+  .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .section-title { font-size: 14px; font-weight: 700; color: #2c2e2f; }
+  .section-link { font-size: 12px; color: #0070ba; text-decoration: none; cursor: pointer; }
+  .txn-list { display: flex; flex-direction: column; }
+  .txn { display: flex; align-items: center; gap: 12px; background: #fff; padding: 13px 15px; border-bottom: 1px solid #f0f0f0; }
+  .txn:first-child { border-radius: 12px 12px 0 0; }
+  .txn:last-child { border-radius: 0 0 12px 12px; border-bottom: none; }
+  .txn:only-child { border-radius: 12px; }
+  .txn-icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+  .txn-icon.deposit { background: #e6f4ea; }
+  .txn-icon.send { background: #fce8e6; }
+  .txn-icon.request { background: #e8f0fe; }
+  .txn-info { flex: 1; }
+  .txn-name { font-size: 13px; font-weight: 600; }
+  .txn-date { font-size: 11px; color: #777; margin-top: 1px; }
+  .txn-amount { font-size: 14px; font-weight: 700; }
+  .txn-amount.positive { color: #1a7f37; }
+  .txn-amount.negative { color: #c5221f; }
+  .empty-state { background: #fff; border-radius: 12px; padding: 28px; text-align: center; color: #aaa; font-size: 13px; }
+
+  /* SEND PAGE */
+  .page-header { background: linear-gradient(135deg, #003087 0%, #0070ba 100%); padding: 24px 20px; color: #fff; }
+  .page-header h2 { font-size: 20px; font-weight: 600; }
+  .page-header p { font-size: 13px; opacity: 0.75; margin-top: 4px; }
+  .card { background: #fff; margin: 16px; border-radius: 16px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); padding: 20px; }
+  .field-label { font-size: 12px; font-weight: 600; color: #555; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.3px; }
+  .field-input { width: 100%; padding: 11px 14px; border: 1.5px solid #cdd1d4; border-radius: 8px; font-size: 14px; outline: none; margin-bottom: 14px; transition: border-color 0.2s; }
+  .field-input:focus { border-color: #0070ba; }
+  .amount-big-wrap { position: relative; margin-bottom: 14px; }
+  .amount-big-wrap .dollar { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 20px; color: #333; font-weight: 500; }
+  .amount-big { width: 100%; padding: 14px 14px 14px 32px; border: 1.5px solid #cdd1d4; border-radius: 8px; font-size: 22px; font-weight: 300; outline: none; transition: border-color 0.2s; }
+  .amount-big:focus { border-color: #0070ba; }
+  .send-contacts { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 16px; }
+  .contact-chip { display: flex; flex-direction: column; align-items: center; gap: 5px; flex-shrink: 0; cursor: pointer; }
+  .contact-chip .avatar { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: #fff; }
+  .contact-chip .cname { font-size: 11px; color: #555; }
+  .contact-chip.selected .avatar { outline: 3px solid #0070ba; outline-offset: 2px; }
+  .full-btn { width: 100%; padding: 13px; background: #0070ba; color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+  .full-btn:hover { background: #005ea6; }
+  .full-btn.danger { background: #c5221f; }
+  .full-btn.danger:hover { background: #a31b17; }
+  .full-btn.gray { background: #e0e0e0; color: #555; }
+  .full-btn.gray:hover { background: #d0d0d0; }
+
+  /* WALLET PAGE */
+  .wallet-balance-card { background: linear-gradient(135deg, #003087 0%, #0070ba 100%); margin: 16px; border-radius: 16px; padding: 24px; color: #fff; }
+  .wb-label { font-size: 12px; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .wb-amount { font-size: 38px; font-weight: 300; letter-spacing: -1px; }
+  .wb-amount .wc { font-size: 20px; vertical-align: super; }
+  .wb-tag { font-size: 11px; opacity: 0.6; margin-top: 4px; }
+  .wallet-actions { display: flex; gap: 10px; margin-top: 16px; }
+  .w-action { flex: 1; background: rgba(255,255,255,0.18); border: none; border-radius: 10px; padding: 10px 8px; color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+  .w-action:hover { background: rgba(255,255,255,0.30); }
+  .payment-methods { }
+  .pm-item { display: flex; align-items: center; gap: 14px; background: #fff; padding: 14px 16px; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
+  .pm-item:first-child { border-radius: 12px 12px 0 0; }
+  .pm-item:last-child { border-radius: 0 0 12px 12px; border-bottom: none; }
+  .pm-icon { width: 42px; height: 28px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .pm-info { flex: 1; }
+  .pm-name { font-size: 13px; font-weight: 600; }
+  .pm-sub { font-size: 11px; color: #777; }
+  .pm-badge { font-size: 11px; color: #1a7f37; background: #e6f4ea; padding: 3px 8px; border-radius: 20px; font-weight: 600; }
+
+  /* PROFILE PAGE */
+  .profile-hero { background: linear-gradient(135deg, #003087 0%, #0070ba 100%); padding: 32px 20px 24px; text-align: center; color: #fff; }
+  .profile-avatar-big { width: 72px; height: 72px; border-radius: 50%; background: #009cde; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; color: #fff; margin: 0 auto 12px; border: 3px solid rgba(255,255,255,0.4); }
+  .profile-name-big { font-size: 20px; font-weight: 600; }
+  .profile-email { font-size: 13px; opacity: 0.75; margin-top: 3px; }
+  .profile-id { font-size: 11px; opacity: 0.55; margin-top: 2px; }
+  .stat-row { display: flex; margin: 16px; gap: 10px; }
+  .stat-card { flex: 1; background: #fff; border-radius: 12px; padding: 14px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.07); }
+  .stat-val { font-size: 18px; font-weight: 700; color: #003087; }
+  .stat-lbl { font-size: 11px; color: #777; margin-top: 2px; }
+  .menu-list { margin: 0 16px; background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.07); overflow: hidden; }
+  .menu-item { display: flex; align-items: center; gap: 14px; padding: 15px 16px; border-bottom: 1px solid #f0f0f0; cursor: pointer; transition: background 0.15s; }
+  .menu-item:last-child { border-bottom: none; }
+  .menu-item:hover { background: #f9f9f9; }
+  .menu-icon { font-size: 20px; width: 28px; text-align: center; }
+  .menu-text { flex: 1; font-size: 14px; font-weight: 500; }
+  .menu-arrow { color: #ccc; font-size: 16px; }
+  .edit-name-row { display: flex; gap: 8px; margin-bottom: 14px; }
+  .edit-name-row .field-input { margin-bottom: 0; }
+
+  /* MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; display: none; align-items: flex-end; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: #fff; border-radius: 20px 20px 0 0; padding: 24px 20px 36px; width: 100%; animation: slideUp 0.3s ease; }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal h3 { font-size: 17px; font-weight: 700; margin-bottom: 16px; color: #003087; }
+  .modal-close { float: right; background: none; border: none; font-size: 20px; cursor: pointer; color: #999; margin-top: -4px; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%) translateY(20px); background: #1a7f37; color: #fff; padding: 11px 22px; border-radius: 50px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: all 0.35s ease; box-shadow: 0 4px 16px rgba(0,0,0,0.2); white-space: nowrap; z-index: 200; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* BOTTOM NAV */
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #e8e8e8; display: flex; justify-content: space-around; padding: 8px 0 14px; z-index: 50; }
+  .bnav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; color: #888; cursor: pointer; padding: 2px 12px; transition: color 0.15s; }
+  .bnav-item.active { color: #0070ba; }
+  .bnav-item svg { width: 22px; height: 22px; }
+
+
+  /* Hide hosting banners */
+  body > iframe, body > div[style*="position: fixed"][style*="bottom"],
+  div[id*="tiiny"], div[class*="tiiny"], a[href*="tiiny"],
+  div[style*="z-index: 999999"], div[style*="z-index:999999"] {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    height: 0 !important;
+    pointer-events: none !important;
+  }
+  #confetti-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 999; }
+
+  .divider { height: 1px; background: #eee; margin: 4px 0; }
+  .note-text { font-size: 12px; color: #999; text-align: center; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<canvas id="confetti-canvas"></canvas>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-logo"><span>Pay</span><span>Pal</span></div>
+  <div class="nav-avatar" id="avatarInitial" onclick="goTo('profile')">J</div>
+</nav>
+
+<!-- ══════════ HOME PAGE ══════════ -->
+<div class="page active" id="page-home">
+  <div class="hero">
+    <div class="hero-greeting">Good day,</div>
+    <div class="hero-name" id="displayName">John Doe</div>
+    <div class="balance-label">PayPal Balance</div>
+    <div class="balance-amount">
+      <span class="cur">$</span><span id="balanceWhole">0</span><span class="balance-cents" id="balanceCents">.00</span>
+    </div>
+    <div class="balance-tag">USD</div>
+    <div class="actions">
+      <button class="action-btn" onclick="goTo('home')">
+        <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/></svg>
+        Home
+      </button>
+      <button class="action-btn" onclick="goTo('send')">
+        <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        Send
+      </button>
+      <button class="action-btn" onclick="goTo('wallet')">
+        <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+        Wallet
+      </button>
+      <button class="action-btn" onclick="goTo('profile')">
+        <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        Profile
+      </button>
+    </div>
+  </div>
+
+  <div class="deposit-panel">
+    <div class="panel-title">
+      <svg width="16" height="16" fill="none" stroke="#003087" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+      Add Money
+    </div>
+    <div class="quick-amounts">
+      <button class="quick-btn" onclick="setAmount(100,this)">$100</button>
+      <button class="quick-btn" onclick="setAmount(500,this)">$500</button>
+      <button class="quick-btn" onclick="setAmount(1000,this)">$1K</button>
+      <button class="quick-btn" onclick="setAmount(10000,this)">$10K</button>
+      <button class="quick-btn" onclick="setAmount(50000,this)">$50K</button>
+      <button class="quick-btn" onclick="setAmount(100000,this)">$100K</button>
+      <button class="quick-btn" onclick="setAmount(500000,this)">$500K</button>
+      <button class="quick-btn" onclick="setAmount(1000000,this)">$1M</button>
+    </div>
+    <div class="input-row">
+      <div class="amount-input-wrap">
+        <span>$</span>
+        <input type="number" class="amount-input" id="amountInput" placeholder="Enter amount" min="0">
+      </div>
+      <button class="deposit-submit" onclick="deposit()">Add Money</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Recent Activity</span>
+      <span class="section-link" onclick="goTo('activity')">See all</span>
+    </div>
+    <div class="txn-list" id="txnList"></div>
+  </div>
+</div>
+
+<!-- ══════════ SEND PAGE ══════════ -->
+<div class="page" id="page-send">
+  <div class="page-header">
+    <h2>Send Money</h2>
+    <p>Transfer money quickly and securely</p>
+  </div>
+
+  <div class="card">
+    <div class="field-label">Quick Send To</div>
+    <div class="send-contacts" id="sendContacts"></div>
+
+    <div class="field-label">Or Enter Name / Email</div>
+    <input type="text" class="field-input" id="sendRecipient" placeholder="Name or email">
+
+    <div class="field-label">Amount</div>
+    <div class="amount-big-wrap">
+      <span class="dollar">$</span>
+      <input type="number" class="amount-big" id="sendAmount" placeholder="0.00" min="0">
+    </div>
+
+    <div class="field-label">Note (optional)</div>
+    <input type="text" class="field-input" id="sendNote" placeholder="What's it for?">
+
+    <button class="full-btn" onclick="sendMoney()">Send Money →</button>
+    
+  </div>
+</div>
+
+<!-- ══════════ WALLET PAGE ══════════ -->
+<div class="page" id="page-wallet">
+  <div class="wallet-balance-card">
+    <div class="wb-label">Available Balance</div>
+    <div class="wb-amount"><span class="wc">$</span><span id="walletBalanceWhole">0</span><span id="walletBalanceCents">.00</span></div>
+    <div class="wb-tag">USD</div>
+    <div class="wallet-actions">
+      <button class="w-action" onclick="goTo('home')">+ Deposit</button>
+      <button class="w-action" onclick="goTo('send')">→ Send</button>
+      <button class="w-action" onclick="openWithdrawModal()">⬆ Withdraw</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header"><span class="section-title">Payment Methods</span></div>
+    <div class="payment-methods">
+      <div class="pm-item">
+        <div class="pm-icon" style="background:#1a1f71;">VISA</div>
+        <div class="pm-info">
+          <div class="pm-name">Visa •••• 4242</div>
+          <div class="pm-sub">Expires 12/27</div>
+        </div>
+        <div class="pm-badge">Default</div>
+      </div>
+      <div class="pm-item">
+        <div class="pm-icon" style="background:#eb001b; letter-spacing:-1px;">MC</div>
+        <div class="pm-info">
+          <div class="pm-name">Mastercard •••• 8888</div>
+          <div class="pm-sub">Expires 09/26</div>
+        </div>
+      </div>
+      <div class="pm-item">
+        <div class="pm-icon" style="background:#1a7f37; font-size:11px;">BANK</div>
+        <div class="pm-info">
+          <div class="pm-name">Chase Bank ••••1234</div>
+          <div class="pm-sub">Checking Account</div>
+        </div>
+      </div>
+      <div class="pm-item" onclick="showToast('💳 Add card coming soon!')">
+        <div class="pm-icon" style="background:#ccc; font-size:20px; color:#555;">+</div>
+        <div class="pm-info">
+          <div class="pm-name" style="color:#0070ba;">Add Payment Method</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ PROFILE PAGE ══════════ -->
+<div class="page" id="page-profile">
+  <div class="profile-hero">
+    <div class="profile-avatar-big" id="profileAvatarBig">J</div>
+    <div class="profile-name-big" id="profileNameBig">John Doe</div>
+    <div class="profile-email" id="profileEmail">john.doe@email.com</div>
+    <div class="profile-id">PayPal ID: @johndoe · Member since 2021</div>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-card">
+      <div class="stat-val" id="statTxns">0</div>
+      <div class="stat-lbl">Transactions</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="statSent">$0</div>
+      <div class="stat-lbl">Total Sent</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="statReceived">$0</div>
+      <div class="stat-lbl">Deposited</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header"><span class="section-title">Account Settings</span></div>
+    <div class="menu-list">
+      <div class="menu-item" onclick="openEditProfile()">
+        <span class="menu-icon">✏️</span>
+        <span class="menu-text">Edit Profile</span>
+        <span class="menu-arrow">›</span>
+      </div>
+      <div class="menu-item" onclick="showToast('🔔 Notifications are ON')">
+        <span class="menu-icon">🔔</span>
+        <span class="menu-text">Notifications</span>
+        <span class="menu-arrow">›</span>
+      </div>
+      <div class="menu-item" onclick="showToast('🔒 Your account is secure!')">
+        <span class="menu-icon">🔒</span>
+        <span class="menu-text">Security</span>
+        <span class="menu-arrow">›</span>
+      </div>
+      <div class="menu-item" onclick="showToast('🌍 Currency: USD')">
+        <span class="menu-icon">🌍</span>
+        <span class="menu-text">Currency & Language</span>
+        <span class="menu-arrow">›</span>
+      </div>
+      <div class="menu-item" onclick="confirmReset()">
+        <span class="menu-icon">🗑️</span>
+        <span class="menu-text" style="color:#c5221f;">Clear History</span>
+        <span class="menu-arrow">›</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ ACTIVITY PAGE ══════════ -->
+<div class="page" id="page-activity">
+  <div class="page-header">
+    <h2>All Activity</h2>
+    <p>Your complete transaction history</p>
+  </div>
+  <div class="section">
+    <div class="txn-list" id="allTxnList"></div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <div class="bnav-item active" id="bnav-home" onclick="goTo('home')">
+    <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/></svg>
+    Home
+  </div>
+  <div class="bnav-item" id="bnav-send" onclick="goTo('send')">
+    <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+    Send
+  </div>
+  <div class="bnav-item" id="bnav-wallet" onclick="goTo('wallet')">
+    <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+    Wallet
+  </div>
+  <div class="bnav-item" id="bnav-profile" onclick="goTo('profile')">
+    <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+    Profile
+  </div>
+</div>
+
+<!-- MODALS -->
+<!-- Withdraw Modal -->
+<div class="modal-overlay" id="withdrawModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('withdrawModal')">✕</button>
+    <h3>⬆️ Withdraw Funds</h3>
+    <div class="field-label">To Account</div>
+    <select class="field-input" style="margin-bottom:14px;">
+      <option>Chase Bank ••••1234</option>
+      <option>Visa •••• 4242</option>
+    </select>
+    <div class="field-label">Amount</div>
+    <div class="amount-big-wrap">
+      <span class="dollar">$</span>
+      <input type="number" class="amount-big" id="withdrawAmt" placeholder="0.00">
+    </div>
+    <button class="full-btn" style="margin-top:6px;" onclick="doWithdraw()">Withdraw →</button>
+  </div>
+</div>
+
+<!-- Edit Profile Modal -->
+<div class="modal-overlay" id="editProfileModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('editProfileModal')">✕</button>
+    <h3>✏️ Edit Profile</h3>
+    <div class="field-label">Full Name</div>
+    <input type="text" class="field-input" id="editName" placeholder="Your name">
+    <div class="field-label">Email</div>
+    <input type="email" class="field-input" id="editEmail" placeholder="Your email">
+    <button class="full-btn" onclick="saveProfile()">Save Changes</button>
+  </div>
+</div>
+
+<!-- Reset Confirm Modal -->
+<div class="modal-overlay" id="resetModal">
+  <div class="modal">
+    <h3>⚠️ Clear Balance & History?</h3>
+    <p style="font-size:14px;color:#555;margin-bottom:20px;">This will clear your balance and transaction history. This action cannot be undone.</p>
+    <div style="display:flex;gap:10px;">
+      <button class="full-btn gray" onclick="closeModal('resetModal')">Cancel</button>
+      <button class="full-btn danger" onclick="doReset()">Yes, Reset</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── STORAGE ──
+  function saveData() {
+    try {
+      localStorage.setItem('pp_balance', balance);
+      localStorage.setItem('pp_transactions', JSON.stringify(transactions));
+      localStorage.setItem('pp_userName', userName);
+      localStorage.setItem('pp_userEmail', userEmail);
+      localStorage.setItem('pp_totalSent', totalSent);
+      localStorage.setItem('pp_totalDeposited', totalDeposited);
+    } catch(e) {}
+  }
+  function loadData() {
+    try {
+      balance = parseFloat(localStorage.getItem('pp_balance')) || 0;
+      transactions = JSON.parse(localStorage.getItem('pp_transactions')) || [];
+      userName = localStorage.getItem('pp_userName') || 'John Doe';
+      userEmail = localStorage.getItem('pp_userEmail') || 'john.doe@email.com';
+      totalSent = parseFloat(localStorage.getItem('pp_totalSent')) || 0;
+      totalDeposited = parseFloat(localStorage.getItem('pp_totalDeposited')) || 0;
+    } catch(e) {}
+  }
+
+  // ── STATE ──
+  let balance = 0;
+  let transactions = [];
+  let userName = 'John Doe';
+  let userEmail = 'john.doe@email.com';
+  let totalSent = 0;
+  let totalDeposited = 0;
+  loadData();
+
+  const contacts = [
+    { name: 'Alex', initial: 'A', color: '#e91e63' },
+    { name: 'Blake', initial: 'B', color: '#9c27b0' },
+    { name: 'Chris', initial: 'C', color: '#ff5722' },
+    { name: 'Dana', initial: 'D', color: '#009688' },
+    { name: 'Jamie', initial: 'J', color: '#3f51b5' },
+  ];
+  let selectedContact = null;
+
+  // ── NAV ──
+  function goTo(page) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.bnav-item').forEach(b => b.classList.remove('active'));
+    document.getElementById('page-' + page).classList.add('active');
+    const nav = document.getElementById('bnav-' + page);
+    if (nav) nav.classList.add('active');
+    if (page === 'wallet') refreshWallet();
+    if (page === 'profile') refreshProfile();
+    if (page === 'activity') renderAllTxns();
+    window.scrollTo(0, 0);
+  }
+
+  // ── FORMAT ──
+  function fmt(n) {
+    const s = Math.abs(n).toFixed(2).split('.');
+    return { whole: parseInt(s[0]).toLocaleString(), cents: s[1] };
+  }
+  function fmtShort(n) {
+    if (n >= 1000000) return '$' + (n/1000000).toFixed(1) + 'M';
+    if (n >= 1000) return '$' + (n/1000).toFixed(0) + 'K';
+    return '$' + n.toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:0});
+  }
+
+  function updateBalanceDisplay() {
+    const { whole, cents } = fmt(balance);
+    document.getElementById('balanceWhole').textContent = whole;
+    document.getElementById('balanceCents').textContent = '.' + cents;
+  }
+
+  // ── DEPOSIT ──
+  function setAmount(val, btn) {
+    document.getElementById('amountInput').value = val;
+    document.querySelectorAll('.quick-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function deposit() {
+    const val = parseFloat(document.getElementById('amountInput').value);
+    if (!val || val <= 0) { showToast('⚠️ Enter a valid amount!', '#e67e22'); return; }
+    balance += val;
+    totalDeposited += val;
+    updateBalanceDisplay();
+    const { whole, cents } = fmt(val);
+    addTxn({ type: 'deposit', name: 'Bank Transfer · Deposit', amount: val }); saveData();
+    showToast(`✅ $${whole}.${cents} deposited!`);
+    launchConfetti();
+    document.getElementById('amountInput').value = '';
+    document.querySelectorAll('.quick-btn').forEach(b => b.classList.remove('active'));
+  }
+
+  // ── SEND ──
+  function buildContacts() {
+    const el = document.getElementById('sendContacts');
+    el.innerHTML = contacts.map((c, i) => `
+      <div class="contact-chip" id="chip-${i}" onclick="selectContact(${i}, '${c.name}')">
+        <div class="avatar" style="background:${c.color}">${c.initial}</div>
+        <div class="cname">${c.name}</div>
+      </div>`).join('');
+  }
+
+  function selectContact(i, name) {
+    selectedContact = name;
+    document.querySelectorAll('.contact-chip').forEach((c,j) => {
+      c.classList.toggle('selected', j === i);
+    });
+    document.getElementById('sendRecipient').value = name;
+  }
+
+  function sendMoney() {
+    const recipient = document.getElementById('sendRecipient').value.trim();
+    const val = parseFloat(document.getElementById('sendAmount').value);
+    const note = document.getElementById('sendNote').value.trim();
+    if (!recipient) { showToast('⚠️ Enter a recipient!', '#e67e22'); return; }
+    if (!val || val <= 0) { showToast('⚠️ Enter a valid amount!', '#e67e22'); return; }
+    if (val > balance) { showToast('❌ Insufficient balance!', '#c5221f'); return; }
+    balance -= val;
+    totalSent += val;
+    updateBalanceDisplay();
+    const label = note ? `To ${recipient} · ${note}` : `To ${recipient}`;
+    addTxn({ type: 'send', name: label, amount: val }); saveData();
+    const { whole, cents } = fmt(val);
+    showToast(`✈️ $${whole}.${cents} sent to ${recipient}!`);
+    document.getElementById('sendAmount').value = '';
+    document.getElementById('sendNote').value = '';
+    document.getElementById('sendRecipient').value = '';
+    document.querySelectorAll('.contact-chip').forEach(c => c.classList.remove('selected'));
+    selectedContact = null;
+    goTo('home');
+  }
+
+  // ── WITHDRAW ──
+  function openWithdrawModal() { document.getElementById('withdrawModal').classList.add('open'); }
+
+  function doWithdraw() {
+    const val = parseFloat(document.getElementById('withdrawAmt').value);
+    if (!val || val <= 0) { showToast('⚠️ Enter amount!', '#e67e22'); return; }
+    if (val > balance) { showToast('❌ Not enough balance!', '#c5221f'); return; }
+    balance -= val;
+    updateBalanceDisplay();
+    addTxn({ type: 'send', name: 'Withdrawal · Chase Bank', amount: val }); saveData();
+    const { whole, cents } = fmt(val);
+    showToast(`🏦 $${whole}.${cents} withdrawn!`);
+    closeModal('withdrawModal');
+    document.getElementById('withdrawAmt').value = '';
+    refreshWallet();
+  }
+
+  // ── WALLET REFRESH ──
+  function refreshWallet() {
+    const { whole, cents } = fmt(balance);
+    document.getElementById('walletBalanceWhole').textContent = whole;
+    document.getElementById('walletBalanceCents').textContent = '.' + cents;
+  }
+
+  // ── PROFILE ──
+  function refreshProfile() {
+    document.getElementById('profileNameBig').textContent = userName;
+    document.getElementById('profileEmail').textContent = userEmail;
+    document.getElementById('profileAvatarBig').textContent = userName.charAt(0).toUpperCase();
+    document.getElementById('statTxns').textContent = transactions.length;
+    document.getElementById('statSent').textContent = fmtShort(totalSent);
+    document.getElementById('statReceived').textContent = fmtShort(totalDeposited);
+  }
+
+  function openEditProfile() {
+    document.getElementById('editName').value = userName;
+    document.getElementById('editEmail').value = userEmail;
+    document.getElementById('editProfileModal').classList.add('open');
+  }
+
+  function saveProfile() {
+    const n = document.getElementById('editName').value.trim();
+    const e = document.getElementById('editEmail').value.trim();
+    if (!n) { showToast('⚠️ Enter a name!', '#e67e22'); return; }
+    userName = n; userEmail = e || userEmail; saveData();
+    document.getElementById('displayName').textContent = userName;
+    document.getElementById('avatarInitial').textContent = userName.charAt(0).toUpperCase();
+    refreshProfile();
+    closeModal('editProfileModal');
+    showToast('✅ Profile updated!');
+  }
+
+  function confirmReset() {
+    closeModal('editProfileModal');
+    document.getElementById('resetModal').classList.add('open');
+  }
+
+  function doReset() {
+    balance = 0; transactions = []; totalSent = 0; totalDeposited = 0; saveData();
+    updateBalanceDisplay();
+    renderTxns(); refreshProfile();
+    closeModal('resetModal');
+    showToast('History cleared.', '#555');
+    goTo('home');
+  }
+
+  // ── TRANSACTIONS ──
+  function addTxn(t) {
+    const now = new Date();
+    t.date = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    transactions.unshift(t);
+    renderTxns();
+  }
+
+  function txnHTML(t) {
+    const icon = t.type === 'deposit' ? '⬇️' : '⬆️';
+    const cls = t.type === 'deposit' ? 'deposit' : 'send';
+    const sign = t.type === 'deposit' ? '+' : '-';
+    const amtCls = t.type === 'deposit' ? 'positive' : 'negative';
+    return `<div class="txn">
+      <div class="txn-icon ${cls}">${icon}</div>
+      <div class="txn-info"><div class="txn-name">${t.name}</div><div class="txn-date">${t.date}</div></div>
+      <div class="txn-amount ${amtCls}">${sign}$${t.amount.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+    </div>`;
+  }
+
+  function renderTxns() {
+    const list = document.getElementById('txnList');
+    list.innerHTML = transactions.length === 0
+      ? '<div class="empty-state">No transactions yet.</div>'
+      : transactions.slice(0, 6).map(txnHTML).join('');
+  }
+
+  function renderAllTxns() {
+    const list = document.getElementById('allTxnList');
+    list.innerHTML = transactions.length === 0
+      ? '<div class="empty-state">No recent transactions.</div>'
+      : transactions.map(txnHTML).join('');
+  }
+
+  // ── MODAL ──
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  document.querySelectorAll('.modal-overlay').forEach(m => {
+    m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+  });
+
+  // ── TOAST ──
+  function showToast(msg, color = '#1a7f37') {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.style.background = color;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  // ── CONFETTI ──
+  function launchConfetti() {
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+    const pieces = Array.from({length:80}, () => ({
+      x: Math.random()*canvas.width, y: -10,
+      w: Math.random()*8+4, h: Math.random()*12+6,
+      color: ['#003087','#0070ba','#009cde','#1db954','#ffd700','#ff6b6b'][Math.floor(Math.random()*6)],
+      rot: Math.random()*360, vx: (Math.random()-.5)*4, vy: Math.random()*3+2, vr: (Math.random()-.5)*8,
+    }));
+    let frame = 0;
+    function draw() {
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      pieces.forEach(p => {
+        ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180);
+        ctx.fillStyle=p.color; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore();
+        p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr;
+      });
+      if (++frame < 90) requestAnimationFrame(draw);
+      else ctx.clearRect(0,0,canvas.width,canvas.height);
+    }
+    draw();
+  }
+
+  // ── INIT ──
+  buildContacts();
+  updateBalanceDisplay();
+  renderTxns();
+  // Restore saved name/avatar
+  document.getElementById('displayName').textContent = userName;
+  document.getElementById('avatarInitial').textContent = userName.charAt(0).toUpperCase();
+  document.getElementById('amountInput').addEventListener('keydown', e => { if(e.key==='Enter') deposit(); });
+  document.getElementById('sendAmount').addEventListener('keydown', e => { if(e.key==='Enter') sendMoney(); });
+
+  // Remove any injected banners
+  function removeBanners() {
+    document.querySelectorAll('body > iframe, body > div').forEach(el => {
+      const s = el.getAttribute('style') || '';
+      if (s.includes('z-index: 9') || s.includes('z-index:9')) {
+        const link = el.querySelector('a[href*="tiiny"]') || el.innerText?.includes('tiiny');
+        if (link) el.remove();
+      }
+    });
+  }
+  setInterval(removeBanners, 500);
+  new MutationObserver(removeBanners).observe(document.body, {childList: true, subtree: true});
+
+</script>
+</body>
+</html>
